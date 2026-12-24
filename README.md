@@ -59,10 +59,6 @@ engine.
 
 <p align="center">RestaurantOS comes from the people who build these platforms. If you like how this repository is built, come and see what we build with it.</p>
 
-<h3 align="center">Built with Euron Code</h3>
-
-<p align="center">This repository was built with <b><a href="https://euron.one/code-agent">Euron Code</a></b>, the terminal coding agent for Euron students, from the people who build these platforms. If you like how this repository is built, come and see what we build with it.</p>
-
 <p align="center">
   <a href="https://euron.one"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/euron-dark.svg"><img src="docs/assets/brand/euron-light.svg" alt="Euron: learn the latest technologies from industry experts. Visit euron.one" width="31%"></picture></a>
   <a href="https://euronsystems.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/euron-systems-dark.svg"><img src="docs/assets/brand/euron-systems-light.svg" alt="Euron Systems: the SaaS platform for educators and creators. Visit euronsystems.com" width="31%"></picture></a>
@@ -403,6 +399,12 @@ agree.
 Integer paise keep rounding exact. Every price, tax, discount and ledger entry is an integer,
 with one documented half-up rounding rule.
 </details>
+
+<h3 align="center">Built with Euron Code</h3>
+
+<p align="center">This repository was built with <b><a href="https://euron.one/code-agent">Euron Code</a></b>, the terminal coding agent for Euron students, from the people who build these platforms. If you like how this repository is built, come and see what we build with it.</p>
+
+---
 
 ## 🤝 Contributing, security and license
 
