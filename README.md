@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/favicon.svg" alt="RestaurantOS" width="80">
+  <img src="docs/assets/banner.svg" alt="RestaurantOS: multi-tenant restaurant operating system, one order engine for POS, kitchen, delivery and finance" width="100%">
 </p>
 
 <p align="center">
