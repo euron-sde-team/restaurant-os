@@ -21,6 +21,7 @@
   <img alt="Runs locally with no external services" src="https://img.shields.io/badge/runs_locally-no_external_services_needed-0b0d1a?style=flat">
   <br>
   <a href="#built-by-the-team-behind-euron"><img alt="Built by the team behind Euron" src="https://img.shields.io/badge/built_by-Euron-4f46e5?style=flat"></a>
+  <a href="#built-with-euron-code"><img alt="Built with Euron Code" src="https://img.shields.io/badge/built_with-Euron%20Code-4f46e5?style=flat"></a>
 </p>
 
 <p align="center">
@@ -57,6 +58,12 @@ engine.
 <h3 align="center">Built by the team behind Euron</h3>
 
 <p align="center">RestaurantOS comes from the people who build these platforms. If you like how this repository is built, come and see what we build with it.</p>
+
+<h3 align="center" id="built-with-euron-code">Built with Euron Code</h3>
+
+<p align="center">RestaurantOS was created by <b>Euron Code</b>, Euron's AI coding agent for building real software.
+The app, API, tests and this documentation were written with Euron Code, and the credit is kept
+deliberately visible: we build with it and we say so.</p>
 
 <p align="center">
   <a href="https://euron.one"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/euron-dark.svg"><img src="docs/assets/brand/euron-light.svg" alt="Euron: learn the latest technologies from industry experts. Visit euron.one" width="31%"></picture></a>
