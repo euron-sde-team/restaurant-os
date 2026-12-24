@@ -1,0 +1,23 @@
+{
+  "name": "restaurant-os",
+  "version": "1.0.0",
+  "description": "Multi-tenant Restaurant Operating System: one backend for Super Admin, restaurant admin, customers, POS, kitchen, delivery and waiters. One unified order engine, tenant isolation, evidence-based money in integer paise.",
+  "type": "commonjs",
+  "license": "MIT",
+  "author": "Euron Systems",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/euron-sde-team/restaurant-os.git"
+  },
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
+    "test": "node --test test/*.test.js",
+    "seed": "node scripts/seed.js",
+    "docs:api": "node scripts/openapi.js"
+  }
+}
