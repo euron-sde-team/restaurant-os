@@ -28,7 +28,7 @@ function registerAnalyticsRoutes(router, { store, auth }) {
       for (const line of order.lines) {
         const entry = (byItem[line.menuItemId] ||= { menuItemId: line.menuItemId, name: line.name, qty: 0, revenuePaise: 0 });
         entry.qty += line.qty;
-        entry.revenuePaise += line.lineTotalPaise;
+        entry.revenuePaise += line.totalPaise;
       }
     }
     const sorted = Object.values(byItem).sort((a, b) => b.qty - a.qty);

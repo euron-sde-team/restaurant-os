@@ -110,6 +110,9 @@
   .qty button{border:0;background:#f7f2ec;width:32px;height:32px;font-size:17px;font-weight:700}
   .qty span{min-width:34px;text-align:center;font-weight:700}
   .layout-2col{display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .grid-21{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;align-items:start}
+  .greet{font-size:24px}
   .cart-line{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:14px}
   .totals{font-size:14px}
   .totals .trow{display:flex;justify-content:space-between;padding:5px 0}
@@ -149,8 +152,10 @@
     aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px}
     .brand{padding:0 8px 0 0} nav{flex-direction:row;flex-wrap:wrap} .side-foot{display:none}
     main{padding:20px 16px 40px} topbar{padding:14px 16px}
-    .layout-2col{grid-template-columns:1fr} .sticky{position:static}
+    .layout-2col,.grid-2,.grid-21{grid-template-columns:1fr} .sticky{position:static}
+    .side-foot{display:block;border-top:0;padding-top:6px} .side-foot button{width:auto}
     .login-wrap{grid-template-columns:1fr} .login-brand{display:none}
+    .greet{font-size:20px}
   }
 </style>
 </head>
@@ -170,6 +175,24 @@ let cartItems = [];             // last fetched menu items (for cart rendering)
 let posItems = [];              // POS menu items
 let menuFilter = { category: '', query: '', vegOnly: false };
 let kdsTimer = null;
+let currentApp = null;
+
+const refresh = () => {
+  if (!currentApp) return;
+  const runner = { dashboard: renderDashboard, menu: renderMenu, pos: renderPos, kds: renderKds, delivery: renderDelivery, admin: renderAdmin }[view];
+  Promise.resolve().then(() => runner(currentApp)).catch((e) => { currentApp.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
+};
+const checkHealth = () => {
+  const chip = document.getElementById('health-chip');
+  if (!chip) return;
+  fetch('/health').then((r) => r.ok ? (chip.className = 'chip green', chip.textContent = '● API online') : (chip.className = 'chip gray', chip.textContent = 'API unreachable'))
+    .catch(() => { chip.className = 'chip gray'; chip.textContent = 'API unreachable'; });
+};
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning.' : h < 17 ? 'Good afternoon.' : 'Good evening.';
+};
+const todayLabel = () => new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 const fmt = (paise) => '₹' + (Number(paise || 0) / 100).toFixed(2);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -268,6 +291,8 @@ function render() {
   document.getElementById('logout-btn').onclick = logout;
   const app = document.getElementById('app');
   const runner = { dashboard: renderDashboard, menu: renderMenu, pos: renderPos, kds: renderKds, delivery: renderDelivery, admin: renderAdmin }[view];
+  currentApp = app;
+  checkHealth();
   Promise.resolve().then(() => runner(app)).catch((e) => { app.innerHTML = `<div class="err">${esc(e.message)}</div>`; });
 }
 
@@ -336,10 +361,11 @@ async function renderDashboard(app) {
     api('GET', '/analytics/best-sellers?perPage=5').catch(() => ({ items: [] })),
   ]);
   if (!branchId && branches.items?.length) { branchId = branches.items[0].id; localStorage.setItem('ros_branch', branchId); }
-  const orders = (await api('GET', '/orders?perPage=8').catch(() => ({ items: [] }))).items || [];
-  const inProgress = orders.filter((o) => ['CREATED', 'CONFIRMED', 'PREPARING'].includes(o.status)).length;
+  const allOrders = (await api('GET', '/orders?perPage=100').catch(() => ({ items: [] }))).items || [];
+  const orders = allOrders.slice(0, 8);
+  const inProgress = allOrders.filter((o) => ['CREATED', 'CONFIRMED', 'PREPARING'].includes(o.status)).length;
   app.innerHTML = `
-    <div class="view-head"><div><h2>Good day.</h2><p>${branches.items?.length ? esc(branches.items[0].name) : ''} · All figures come straight from the order and finance ledgers.</p></div>
+    <div class="view-head"><div><h2 class="greet">${greeting()}</h2><p>${todayLabel()} · ${branches.items?.length ? esc(branches.items[0].name) : ''} · All figures come straight from the order and finance ledgers.</p></div>
       <button class="btn" onclick="window.__nav('pos')">New POS order</button></div>
     <div class="grid stats" style="margin-bottom:16px">
       <div class="stat"><div class="lbl">Revenue (completed)</div><div class="val">${fmt(overview.revenuePaise)}</div><div class="note">${overview.completedOrders || 0} completed orders</div></div>
@@ -347,7 +373,7 @@ async function renderDashboard(app) {
       <div class="stat"><div class="lbl">Avg order value</div><div class="val">${fmt(overview.avgOrderPaise)}</div><div class="note">Completed orders only</div></div>
       <div class="stat"><div class="lbl">Net P&amp;L</div><div class="val">${fmt(pnl.netPaise)}</div><div class="note">Tax collected ${fmt(pnl.taxCollectedPaise)}</div></div>
     </div>
-    <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+    <div class="grid-2">
       <div class="card"><h3>Recent orders</h3>
         ${orders.length ? `<table><thead><tr><th>Order</th><th>Status</th><th style="text-align:right">Total</th></tr></thead><tbody>
           ${orders.map((o) => `<tr><td><button class="btn ghost sm" data-open="${o.id}">#${shortId(o.id)}</button><div class="muted">${ago(o.createdAt)}</div></td>
@@ -424,11 +450,11 @@ async function renderMenu(app) {
         <p class="muted" style="margin-top:10px">Cash orders are marked paid at the counter; the server re-prices everything.</p>
       </div>
     </div>`;
-  document.getElementById('menu-branch').onchange = (e) => { branchId = e.target.value; localStorage.setItem('ros_branch', branchId); cart.clear(); render(); };
+  document.getElementById('menu-branch').onchange = (e) => { branchId = e.target.value; localStorage.setItem('ros_branch', branchId); cart.clear(); refresh(); };
   document.getElementById('menu-q').oninput = (e) => { menuFilter.query = e.target.value; const el = document.activeElement; renderMenu(app).then(() => { const q2 = document.getElementById('menu-q'); q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); }); };
-  document.getElementById('veg-only').onclick = () => { menuFilter.vegOnly = !menuFilter.vegOnly; render(); };
-  app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { menuFilter.category = b.dataset.cat; render(); }; });
-  const bump = (id, d) => { const n = (cart.get(id) || 0) + d; if (n <= 0) cart.delete(id); else cart.set(id, n); render(); };
+  document.getElementById('veg-only').onclick = () => { menuFilter.vegOnly = !menuFilter.vegOnly; refresh(); };
+  app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { menuFilter.category = b.dataset.cat; refresh(); }; });
+  const bump = (id, d) => { const n = (cart.get(id) || 0) + d; if (n <= 0) cart.delete(id); else cart.set(id, n); refresh(); };
   app.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => bump(b.dataset.add, 1); });
   app.querySelectorAll('[data-inc]').forEach((b) => { b.onclick = () => bump(b.dataset.inc, 1); });
   app.querySelectorAll('[data-dec]').forEach((b) => { b.onclick = () => bump(b.dataset.dec, -1); });
@@ -490,7 +516,7 @@ async function renderPos(app) {
     if (openShift) { const s = await call('POST', '/pos/shifts/' + openShift.id + '/close', {}, 'Shift closed'); if (s) render(); }
     else { const s = await call('POST', '/pos/shifts/open', { branchId, openingCashPaise: 0 }, 'Shift opened'); if (s) render(); }
   };
-  const posCart = new Map();
+  let posCart = new Map();
   const drawPosCart = () => {
     const lines = [...posCart.entries()].map(([id, qty]) => ({ id, qty, item: posItems.find((i) => i.id === id) })).filter((l) => l.item);
     document.getElementById('pos-cart-body').innerHTML = lines.length
@@ -515,7 +541,9 @@ async function renderPos(app) {
 
 /* ================= Order drawer ================= */
 async function openOrder(id) {
-  const { order } = await api('GET', '/orders/' + id);
+  let data;
+  try { data = await api('GET', '/orders/' + id); } catch (e) { toast(e.message, 'bad'); return; }
+  const { order } = data;
   const next = { CREATED: 'accept', CONFIRMED: 'start-prep', PREPARING: 'ready', READY: 'complete' };
   const el = document.createElement('div');
   el.className = 'scrim';
@@ -525,7 +553,7 @@ async function openOrder(id) {
     <p class="muted" style="margin-top:6px">${esc(order.channel)} · ${esc(order.fulfilmentType)} · ${ago(order.createdAt)}</p>
     <div class="row" style="margin:14px 0">${statusPill(order.status)} ${statusPill(order.paymentStatus)} ${order.kitchenStatus ? statusPill(order.kitchenStatus) : ''} ${order.deliveryStatus ? statusPill(order.deliveryStatus) : ''}</div>
     <h3>Items</h3>
-    <div class="totals">${order.lines.map((l) => `<div class="cart-line"><span>${esc(l.name)} ${l.variantName ? '<span class="muted">(' + esc(l.variantName) + ')</span>' : ''} <span class="muted">× ${l.qty}</span></span><span class="num">${fmt(l.lineTotalPaise ?? l.totalPaise)}</span></div>`).join('')}</div>
+    <div class="totals">${order.lines.map((l) => `<div class="cart-line"><span>${esc(l.name)} ${l.variantName ? '<span class="muted">(' + esc(l.variantName) + ')</span>' : ''} <span class="muted">× ${l.qty}</span></span><span class="num">${fmt(l.totalPaise)}</span></div>`).join('')}</div>
     <div class="totals" style="margin-top:12px">
       <div class="trow"><span>Subtotal</span><span class="num">${fmt(order.subtotalPaise)}</span></div>
       ${order.discountPaise ? `<div class="trow"><span>Discount</span><span class="num">−${fmt(order.discountPaise)}</span></div>` : ''}
@@ -543,7 +571,7 @@ async function openOrder(id) {
   el.querySelector('#drawer-close').onclick = () => el.remove();
   el.addEventListener('click', (e) => { if (e.target === el) el.remove(); });
   const nextBtn = el.querySelector('#next-step');
-  if (nextBtn) nextBtn.onclick = async () => { const d = await call('POST', '/orders/' + order.id + '/' + next[order.status], {}, 'Order updated'); if (d) { el.remove(); openOrder(order.id); render(); } };
+  if (nextBtn) nextBtn.onclick = async () => { const d = await call('POST', '/orders/' + order.id + '/' + next[order.status], {}, 'Order updated'); if (d) { el.remove(); openOrder(order.id); refresh(); } };
   el.querySelector('#send-kitchen').onclick = async () => { if (await call('POST', '/kitchen/tickets/from-order/' + order.id, {}, 'Kitchen tickets sent')) { el.remove(); view = 'kds'; render(); } };
   el.querySelector('#view-invoice').onclick = async () => { const d = await call('GET', '/invoices/' + order.id); if (d) showInvoiceModal(d.invoice); };
 }
@@ -555,7 +583,7 @@ function showInvoiceModal(invoice) {
     <div class="row" style="justify-content:space-between"><h3>Invoice ${esc(invoice.invoiceId)}</h3><button class="btn ghost" id="inv-close">✕</button></div>
     <p class="muted">${esc(invoice.sellerName || '')} ${invoice.sellerGstin ? '· GSTIN ' + esc(invoice.sellerGstin) : ''}</p>
     ${(invoice.groups || []).map((g) => `<h3 style="font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)">HSN ${esc(g.hsnCode)}</h3>
-      ${g.lines.map((l) => `<div class="cart-line"><span>${esc(l.name)} <span class="muted">× ${l.qty}</span></span><span class="num">${fmt(l.lineTotalPaise ?? l.totalPaise)}</span></div>`).join('')}`).join('')}
+      ${g.lines.map((l) => `<div class="cart-line"><span>${esc(l.name)} <span class="muted">× ${l.qty}</span></span><span class="num">${fmt(l.totalPaise)}</span></div>`).join('')}`).join('')}
     <div class="totals" style="margin-top:12px">
       <div class="trow"><span>Subtotal</span><span class="num">${fmt(invoice.subtotalPaise)}</span></div>
       ${invoice.taxBreakdown ? `<div class="trow"><span>CGST</span><span class="num">${fmt(invoice.taxBreakdown.cgstPaise)}</span></div><div class="trow"><span>SGST</span><span class="num">${fmt(invoice.taxBreakdown.sgstPaise)}</span></div>` : ''}
@@ -613,7 +641,7 @@ async function renderKds(app) {
 }
 function ticketCard(t) {
   return `<div class="card ticket ${t.status === 'READY' ? 'ready' : ''}">
-    <div class="t-head"><h3 style="margin:0">${esc(t.station.toUpperCase())} · #${shortId(t.orderId)}</h3><span class="elapsed" data-elapsed="${t.createdAt}">${elapsed(t.createdAt)}</span></div>
+    <div class="t-head"><h3 style="margin:0">${esc(t.station.toUpperCase())} · #${shortId(t.orderId)}</h3><span class="elapsed">${elapsed(t.createdAt)}</span></div>
     <ul>${t.lines.map((l) => `<li><b>${l.qty}×</b> ${esc(l.name)} ${l.variantName ? '<span class="muted">(' + esc(l.variantName) + ')</span>' : ''}</li>`).join('')}</ul>
     <div class="row" style="justify-content:space-between">${statusPill(t.status)}${t.status === 'PREPARING' ? `<button class="btn ok sm" data-ready="${t.id}">Mark ready</button>` : `<span class="muted">${t.readyAt ? 'Ready ' + ago(t.readyAt) : ''}</span>`}</div>
   </div>`;
@@ -636,14 +664,14 @@ async function renderDelivery(app) {
         <td>${statusPill(o.deliveryStatus)}</td><td class="num">${fmt(o.totalPaise)}</td>
         <td><div class="row"><select id="driver-${o.id}" style="width:auto;min-width:170px">${drivers.filter((d) => d.status === 'available').map((d) => `<option value="${d.id}">${esc(d.name)}${d.vehicleNumber ? ' · ' + esc(d.vehicleNumber) : ''}</option>`).join('')}</select>
         <button class="btn sm" data-assign="${o.id}" ${drivers.some((d) => d.status === 'available') ? '' : 'disabled'}>Assign</button></div></td></tr>`).join('')}</tbody></table></div>` : ''}
-    <div class="grid" style="grid-template-columns:1fr 1fr;align-items:start">
+    <div class="grid-2">
       <div class="card"><h3>Drivers</h3>
         ${drivers.length ? drivers.map((d) => `<div class="cart-line"><span><b>${esc(d.name)}</b><br><span class="muted">${esc(d.phone || '')}${d.vehicleNumber ? ' · ' + esc(d.vehicleNumber) : ''}</span></span>${statusPill(d.status)}</div>`).join('')
           : `<div class="empty"><div class="big">🛵</div>No drivers yet.</div>`}
       </div>
       <div class="card"><h3>Assignments</h3>
         ${assignments.length ? `<table><thead><tr><th>Order</th><th>Driver</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          ${assignments.map((a) => `<tr><td class="mono">#${shortId(a.orderId)}</td><td class="mono">${shortId(a.driverId)}</td><td>${statusPill(a.status)}</td>
+          ${assignments.map((a) => `<tr><td class="mono">#${shortId(a.orderId)}</td><td>${esc((drivers.find((d) => d.id === a.driverId) || {}).name || shortId(a.driverId))}</td><td>${statusPill(a.status)}</td>
             <td>${a.status === 'ASSIGNED' ? `<button class="btn secondary sm" data-deliver="${a.orderId}">Mark delivered</button>` : ''}</td></tr>`).join('')}</tbody></table>`
           : `<div class="empty"><div class="big">📦</div>No assignments yet.</div>`}
       </div>
@@ -690,7 +718,7 @@ async function renderAdmin(app) {
       <div class="stat"><div class="lbl">Net</div><div class="val">${fmt(pnl.netPaise)}</div><div class="note">Revenue minus expenses</div></div>
       <div class="stat"><div class="lbl">GST collected</div><div class="val">${fmt(pnl.taxCollectedPaise)}</div><div class="note">Included in revenue</div></div>
     </div>
-    <div class="grid" style="grid-template-columns:1.2fr 1fr;align-items:start">
+    <div class="grid-21">
       <div class="card"><h3>Recent ledger entries</h3>
         ${ledger.items?.length ? `<table><thead><tr><th>Account</th><th>Kind</th><th>When</th><th style="text-align:right">Amount</th></tr></thead><tbody>
           ${ledger.items.map((e) => `<tr><td><span class="pill ${e.account === 'REVENUE' ? 'green' : 'red'}">${esc(e.account)}</span></td>

@@ -57,7 +57,7 @@ function registerFinanceRoutes(router, { store, auth }) {
     }
     const groups = Object.entries(byHsn).map(([hsn, lines]) => ({
       hsnCode: hsn, lines,
-      amountPaise: lines.reduce((s, l) => s + l.lineTotalPaise, 0),
+      amountPaise: lines.reduce((s, l) => s + l.totalPaise, 0),
     }));
     const taxPercent = order.taxPercent;
     return ok({

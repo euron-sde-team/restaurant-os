@@ -73,6 +73,7 @@ test('GST invoice: HSN grouping, CGST/SGST split sums to tax, total matches orde
     assert.equal(inv.body.invoice.groups[0].hsnCode, '996332');
     assert.equal(inv.body.invoice.totalPaise, 10500);
     assert.equal(inv.body.invoice.taxBreakdown.cgstPaise + inv.body.invoice.taxBreakdown.sgstPaise, 500);
+    assert.equal(inv.body.invoice.groups[0].amountPaise, 10000);
   } finally { server.close(); }
 });
 
@@ -94,6 +95,8 @@ test('analytics: overview, best sellers, channel mix agree with the order ledger
     const best = await request(port, 'GET', '/api/v1/analytics/best-sellers', undefined, token);
     assert.equal(best.status, 200);
     assert.equal(best.body.items[0].qty, 4);
+    // Regression: revenue must be the priced line totals, not NaN/undefined.
+    assert.equal(best.body.items[0].revenuePaise, 3 * 10000 + 1 * 10000);
 
     const channels = await request(port, 'GET', '/api/v1/analytics/channels', undefined, token);
     assert.equal(channels.status, 200);
